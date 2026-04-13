@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "WebSearch"
+      "WebSearch",
+      "Bash(python web_app.py)",
+      "Bash(curl:*)"
     ]
   }
 }

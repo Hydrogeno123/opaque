@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPAQUE Auth - 安全认证系统</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0369A1',
+                        secondary: '#0EA5E9',
+                        cta: '#22C55E',
+                        background: '#F0F9FF',
+                        text: '#0C4A6E',
+                    },
+                    fontFamily: {
+                        heading: ['Poppins', 'sans-serif'],
+                        body: ['Open Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        
+        .glass-button {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.8);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #0369A1 0%, #0EA5E9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .floating-shape {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(3, 105, 161, 0.1), rgba(14, 165, 233, 0.1));
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #0369A1, #0EA5E9);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+    <div class="floating-shape" style="width: 300px; height: 300px; top: -150px; right: -150px;"></div>
+    <div class="floating-shape" style="width: 200px; height: 200px; bottom: -100px; left: -100px; animation-delay: 2s;"></div>
+    <div class="floating-shape" style="width: 150px; height: 150px; top: 50%; right: 10%; animation-delay: 4s;"></div>
+
+    <nav class="glass-card fixed top-4 left-4 right-4 z-50 rounded-2xl px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <span class="font-heading font-bold text-xl text-text">OPAQUE Auth</span>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <a href="/register" class="glass-button px-6 py-2 rounded-xl font-medium text-text hover:text-primary cursor-pointer">
+                    注册
+                </a>
+                <a href="/login" class="bg-gradient-to-r from-primary to-secondary text-white px-6 py-2 rounded-xl font-medium hover:shadow-lg transition-all duration-300 cursor-pointer">
+                    登录
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="pt-32 pb-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h1 class="font-heading font-bold text-5xl md:text-6xl text-text mb-6">
+                    零知识证明的
+                    <span class="gradient-text">安全认证</span>
+                </h1>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
+                    基于OPAQUE协议的下一代身份验证系统，您的密码永远不会离开设备
+                </p>
+                <div class="flex justify-center space-x-4">
+                    <a href="/register" class="bg-gradient-to-r from-cta to-green-400 text-white px-8 py-4 rounded-2xl font-semibold text-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 cursor-pointer">
+                        开始使用
+                    </a>
+                    <a href="#features" class="glass-button px-8 py-4 rounded-2xl font-semibold text-lg text-text cursor-pointer">
+                        了解更多
+                    </a>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-8 max-w-4xl mx-auto">
+                <div class="flex items-center justify-center mb-6">
+                    <div class="flex -space-x-2">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold border-2 border-white">
+                            A
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-secondary to-cyan-400 flex items-center justify-center text-white font-bold border-2 border-white">
+                            B
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-cta to-green-400 flex items-center justify-center text-white font-bold border-2 border-white">
+                            C
+                        </div>
+                    </div>
+                    <span class="ml-4 text-gray-600">已有 <span class="font-bold text-primary" id="userCount">0</span> 位用户信任我们</span>
+                </div>
+                
+                <div class="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-2xl p-6">
+                    <div class="flex items-start space-x-4">
+                        <div class="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-heading font-semibold text-lg text-text mb-2">端到端加密</h3>
+                            <p class="text-gray-600">您的密码在传输过程中始终保持加密状态，服务器永远无法获取明文密码</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="features" class="py-20 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="font-heading font-bold text-4xl text-text mb-4">核心特性</h2>
+                <p class="text-xl text-gray-600">业界领先的安全认证解决方案</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="glass-card rounded-2xl p-8 hover:scale-105 transition-transform duration-300">
+                    <div class="feature-icon mb-6">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-heading font-semibold text-xl text-text mb-3">零知识证明</h3>
+                    <p class="text-gray-600">服务器永远无法获取您的明文密码，即使数据库泄露也无法破解</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-8 hover:scale-105 transition-transform duration-300">
+                    <div class="feature-icon mb-6">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-heading font-semibold text-xl text-text mb-3">防暴力破解</h3>
+                    <p class="text-gray-600">内置PoW工作量证明机制，有效防止DoS攻击和暴力破解</p>
+                </div>
+
+                <div class="glass-card rounded-2xl p-8 hover:scale-105 transition-transform duration-300">
+                    <div class="feature-icon mb-6">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-heading font-semibold text-xl text-text mb-3">设备绑定</h3>
+                    <p class="text-gray-600">支持设备指纹认证，即使密码泄露也无法在其他设备登录</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-20 px-4 bg-gradient-to-r from-primary/5 to-secondary/5">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="font-heading font-bold text-4xl text-text mb-6">
+                准备好提升您的安全等级了吗？
+            </h2>
+            <p class="text-xl text-gray-600 mb-8">
+                立即体验下一代身份验证技术
+            </p>
+            <a href="/register" class="inline-block bg-gradient-to-r from-cta to-green-400 text-white px-10 py-4 rounded-2xl font-semibold text-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 cursor-pointer">
+                免费注册
+            </a>
+        </div>
+    </section>
+
+    <footer class="glass-card py-8 px-4 mt-20">
+        <div class="max-w-7xl mx-auto text-center">
+            <p class="text-gray-600">
+                © 2024 OPAQUE Auth. 基于 OPAQUE 协议的安全认证系统
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                document.getElementById('userCount').textContent = data.registered_users;
+            } catch (error) {
+                console.error('Failed to load status:', error);
+            }
+        }
+        
+        loadStatus();
+        setInterval(loadStatus, 5000);
+    </script>
+</body>
+</html>

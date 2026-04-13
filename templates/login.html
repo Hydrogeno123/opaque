@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - OPAQUE Auth</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0369A1',
+                        secondary: '#0EA5E9',
+                        cta: '#22C55E',
+                        background: '#F0F9FF',
+                        text: '#0C4A6E',
+                    },
+                    fontFamily: {
+                        heading: ['Poppins', 'sans-serif'],
+                        body: ['Open Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #0369A1 0%, #0EA5E9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .floating-shape {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(3, 105, 161, 0.1), rgba(14, 165, 233, 0.1));
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .input-field {
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: #0EA5E9;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+        
+        .progress-step {
+            transition: all 0.3s ease;
+        }
+        
+        .progress-step.active {
+            background: linear-gradient(135deg, #0369A1, #0EA5E9);
+            color: white;
+        }
+        
+        .progress-step.completed {
+            background: linear-gradient(135deg, #22C55E, #10B981);
+            color: white;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+    <div class="floating-shape" style="width: 300px; height: 300px; top: -150px; right: -150px;"></div>
+    <div class="floating-shape" style="width: 200px; height: 200px; bottom: -100px; left: -100px; animation-delay: 2s;"></div>
+
+    <nav class="glass-card fixed top-4 left-4 right-4 z-50 rounded-2xl px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-3 cursor-pointer">
+                <div class="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <span class="font-heading font-bold text-xl text-text">OPAQUE Auth</span>
+            </a>
+            
+            <div class="flex items-center space-x-4">
+                <span class="text-gray-600">还没有账号？</span>
+                <a href="/register" class="bg-gradient-to-r from-primary to-secondary text-white px-6 py-2 rounded-xl font-medium hover:shadow-lg transition-all duration-300 cursor-pointer">
+                    注册
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="pt-32 pb-20 px-4">
+        <div class="max-w-2xl mx-auto">
+            <div class="text-center mb-8">
+                <h1 class="font-heading font-bold text-4xl text-text mb-4">
+                    安全
+                    <span class="gradient-text">登录</span>
+                </h1>
+                <p class="text-gray-600">零知识证明身份验证</p>
+            </div>
+
+            <div class="glass-card rounded-3xl p-8">
+                <div class="flex justify-center mb-8">
+                    <div class="flex items-center space-x-4">
+                        <div class="progress-step w-10 h-10 rounded-full flex items-center justify-center font-bold active" id="step1">
+                            1
+                        </div>
+                        <div class="w-16 h-1 bg-gray-200 rounded">
+                            <div class="h-full bg-gradient-to-r from-primary to-secondary rounded transition-all duration-500" id="progress1" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-step w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-200 text-gray-500" id="step2">
+                            2
+                        </div>
+                        <div class="w-16 h-1 bg-gray-200 rounded">
+                            <div class="h-full bg-gradient-to-r from-primary to-secondary rounded transition-all duration-500" id="progress2" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-step w-10 h-10 rounded-full flex items-center justify-center font-bold bg-gray-200 text-gray-500" id="step3">
+                            3
+                        </div>
+                    </div>
+                </div>
+
+                <form id="loginForm" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-text mb-2">用户名</label>
+                        <input type="text" id="username" required
+                            class="input-field w-full px-4 py-3 rounded-xl outline-none"
+                            placeholder="输入您的用户名">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-text mb-2">密码</label>
+                        <input type="password" id="password" required
+                            class="input-field w-full px-4 py-3 rounded-xl outline-none"
+                            placeholder="输入您的密码">
+                    </div>
+
+                    <div class="flex items-center space-x-3">
+                        <input type="checkbox" id="useFingerprint" checked
+                            class="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary">
+                        <label for="useFingerprint" class="text-sm text-gray-600">
+                            使用设备指纹验证（推荐）
+                        </label>
+                    </div>
+
+                    <button type="submit" id="submitBtn"
+                        class="w-full bg-gradient-to-r from-cta to-green-400 text-white py-4 rounded-xl font-semibold text-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 cursor-pointer">
+                        登录
+                    </button>
+                </form>
+
+                <div id="statusMessage" class="mt-6 hidden">
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <p class="text-sm text-blue-800" id="statusText"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="successMessage" class="mt-6 hidden">
+                    <div class="bg-green-50 border border-green-200 rounded-xl p-6 text-center">
+                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <h3 class="font-heading font-semibold text-xl text-green-800 mb-2">登录成功！</h3>
+                        <p class="text-green-700 mb-4">身份验证完成，会话密钥已建立</p>
+                        <div class="bg-white rounded-lg p-4 mb-4">
+                            <p class="text-xs text-gray-500 mb-1">会话密钥（前16字节）</p>
+                            <p class="font-mono text-sm text-gray-700" id="sessionKey"></p>
+                        </div>
+                        <a href="/" class="inline-block bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-300 cursor-pointer">
+                            返回首页
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 glass-card rounded-2xl p-6">
+                <h3 class="font-heading font-semibold text-lg text-text mb-4">登录流程</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-start space-x-3">
+                        <div class="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span class="text-xs font-bold text-primary">1</span>
+                        </div>
+                        <span class="text-sm text-gray-600">客户端使用OPAQUE协议盲化密码</span>
+                    </li>
+                    <li class="flex items-start space-x-3">
+                        <div class="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span class="text-xs font-bold text-primary">2</span>
+                        </div>
+                        <span class="text-sm text-gray-600">服务器验证身份并返回加密响应</span>
+                    </li>
+                    <li class="flex items-start space-x-3">
+                        <div class="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <span class="text-xs font-bold text-primary">3</span>
+                        </div>
+                        <span class="text-sm text-gray-600">客户端完成验证并建立会话密钥</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <script src="/static/opaque-client.js"></script>
+    <script>
+        const form = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const statusText = document.getElementById('statusText');
+        const successMessage = document.getElementById('successMessage');
+
+        function updateProgress(step) {
+            const steps = ['step1', 'step2', 'step3'];
+            const progress = ['progress1', 'progress2'];
+            
+            steps.forEach((s, index) => {
+                const el = document.getElementById(s);
+                if (index < step) {
+                    el.classList.remove('active', 'bg-gray-200', 'text-gray-500');
+                    el.classList.add('completed');
+                } else if (index === step) {
+                    el.classList.remove('bg-gray-200', 'text-gray-500', 'completed');
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active', 'completed');
+                    el.classList.add('bg-gray-200', 'text-gray-500');
+                }
+            });
+            
+            if (step >= 1) {
+                document.getElementById('progress1').style.width = '100%';
+            }
+            if (step >= 2) {
+                document.getElementById('progress2').style.width = '100%';
+            }
+        }
+
+        function showStatus(message) {
+            statusText.textContent = message;
+            statusMessage.classList.remove('hidden');
+        }
+
+        function hideStatus() {
+            statusMessage.classList.add('hidden');
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const useFingerprint = document.getElementById('useFingerprint').checked;
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = '登录中...';
+            updateProgress(0);
+            
+            try {
+                showStatus('正在初始化OPAQUE协议...');
+                updateProgress(1);
+                
+                const response = await fetch('/api/login/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username,
+                        password,
+                        use_fingerprint: useFingerprint
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || '登录失败');
+                }
+                
+                showStatus('正在验证身份...');
+                updateProgress(2);
+                
+                const finishResponse = await fetch('/api/login/finish', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        session_id: data.session_id,
+                        ke2: data.ke2
+                    })
+                });
+                
+                const finishData = await finishResponse.json();
+                
+                if (!finishData.success) {
+                    throw new Error(finishData.message || '登录失败');
+                }
+                
+                updateProgress(3);
+                hideStatus();
+                form.classList.add('hidden');
+                successMessage.classList.remove('hidden');
+                
+                const sessionKey = atob(finishData.session_key);
+                const displayKey = Array.from(new Uint8Array(sessionKey.slice(0, 16)))
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join(' ');
+                document.getElementById('sessionKey').textContent = displayKey;
+                
+            } catch (error) {
+                console.error('Login error:', error);
+                showStatus('登录失败: ' + error.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = '登录';
+                updateProgress(0);
+            }
+        });
+    </script>
+</body>
+</html>
