@@ -10,11 +10,10 @@ import struct
 from typing import Dict, Tuple, Optional
 
 from crypto_utils import (
-    OprfCipherSuite, derive_key, compute_dh, compute_mac, verify_mac,
-    aes_gcm_encrypt, aes_gcm_decrypt, hkdf_derive,
+    OprfCipherSuite, compute_dh, compute_mac, verify_mac,
     ec_generate_keypair, ec_public_key_to_bytes, ec_private_key_to_bytes,
-    NONCE_SIZE, ENVELOPE_NONCE_SIZE,
-    MODE_AUTHENTICATION, MODE_KEYEXCHANGE
+    serialize_ke2, deserialize_record,
+    NONCE_SIZE
 )
 
 
@@ -174,6 +173,10 @@ class OpaqueServer:
                     client_nonce: bytes, client_ephemeral_pub: bytes) -> Tuple[Optional[bytes], Optional[dict]]:
         """
         服务器登录第一步
+        计算 dh_eph = ECDH(server_eph, client_eph_nonce_pub)
+        计算 dh_long = ECDH(server_eph, client_long_term_pkU)
+        两者均用于派生 session_key
+
         Returns: (ke2_response, server_state) 或 (None, None)
         """
         # 检查用户是否存在
@@ -188,8 +191,8 @@ class OpaqueServer:
             blinded_request
         )
 
-        # 从记录中提取客户端公钥和信封
-        client_public_key, envelope = self._deserialize_record(record)
+        # 从记录中提取客户端长期公钥和信封
+        client_public_key, envelope = deserialize_record(record)
 
         # 生成服务器临时密钥对
         server_ephemeral_private, server_ephemeral_public = ec_generate_keypair()
@@ -199,17 +202,22 @@ class OpaqueServer:
         # 生成服务器 nonce
         server_nonce = os.urandom(NONCE_SIZE)
 
-        # 计算 ECDH 共享密钥
+        # 计算 ECDH 共享密钥（临时密钥）
         dh_shared = compute_dh(server_eph_priv_bytes, client_ephemeral_pub)
 
+        # [改进] 计算 ECDH-长期密钥：服务器用临时私钥 × 客户端长期公钥
+        # 客户端在解密 Envelope 后，用 skU × 服务器临时公钥 得到相同值
+        dh_long = compute_dh(server_eph_priv_bytes, client_public_key)
+
         # 构建 ke2
-        ke2 = self._serialize_ke2(
+        ke2 = serialize_ke2(
             evaluated, envelope, server_nonce, server_eph_pub_bytes
         )
 
         # 保存服务端状态
         server_state = {
             'dh_shared': dh_shared,
+            'dh_long': dh_long,
             'server_nonce': server_nonce,
             'client_nonce': client_nonce,
             'server_eph_priv': server_eph_priv_bytes,
@@ -219,18 +227,22 @@ class OpaqueServer:
 
         return ke2, server_state
 
-    def login_finish(self, server_state: dict, ke3: bytes, rw: bytes) -> Optional[bytes]:
+    def login_finish(self, server_state: dict, ke3: bytes) -> Optional[bytes]:
         """
         服务器验证客户端认证消息
+        服务器独立计算 session_key（利用 dh_shared + dh_long + nonces），
+        无需 rw，因为 dh_long = ECDH(server_eph_priv, pkU) 双方一致
+
         Returns: session_key 或 None
         """
         dh_shared = server_state['dh_shared']
+        dh_long = server_state['dh_long']
         server_nonce = server_state['server_nonce']
         client_nonce = server_state['client_nonce']
         client_public_key = server_state['client_public_key']
 
-        # 重建 session_key
-        session_key_input = dh_shared + rw + client_nonce + server_nonce
+        # 重建 session_key（不含 rw，服务器可独立推导）
+        session_key_input = dh_shared + dh_long + client_nonce + server_nonce
         session_key = hashlib.sha256(session_key_input).digest()
 
         # 验证客户端 MAC
@@ -243,30 +255,6 @@ class OpaqueServer:
         return session_key
 
     # ============== 辅助函数 ==============
-
-    def _deserialize_record(self, data: bytes) -> Tuple[bytes, bytes]:
-        """反序列化用户记录 (pk, envelope)"""
-        offset = 0
-        pk_len = struct.unpack("<H", data[offset:offset + 2])[0]
-        offset += 2
-        pk = data[offset:offset + pk_len]
-        offset += pk_len
-
-        env_len = struct.unpack("<I", data[offset:offset + 4])[0]
-        offset += 4
-        envelope = data[offset:offset + env_len]
-
-        return pk, envelope
-
-    def _serialize_ke2(self, evaluated: bytes, envelope: bytes,
-                       server_nonce: bytes, ephemeral_pub: bytes) -> bytes:
-        """序列化 ke2 消息"""
-        return (
-            struct.pack("<H", len(evaluated)) + evaluated +
-            struct.pack("<I", len(envelope)) + envelope +
-            struct.pack("<H", len(server_nonce)) + server_nonce +
-            struct.pack("<H", len(ephemeral_pub)) + ephemeral_pub
-        )
 
     def user_exists(self, username: str) -> bool:
         """检查用户是否存在"""

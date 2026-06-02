@@ -314,3 +314,81 @@ def verify_mac(key: bytes, data: bytes, expected_mac: bytes) -> bool:
 def concat(*args: bytes) -> bytes:
     """拼接多个字节串"""
     return b''.join(args)
+
+
+# ==================== 序列化辅助函数（统一版本） ====================
+
+def serialize_record(pk: bytes, envelope: bytes) -> bytes:
+    """序列化用户记录: len(pk) || pk || len(envelope) || envelope"""
+    return struct.pack("<H", len(pk)) + pk + struct.pack("<I", len(envelope)) + envelope
+
+
+def deserialize_record(data: bytes) -> Tuple[bytes, bytes]:
+    """反序列化用户记录 → (pk, envelope)"""
+    offset = 0
+    pk_len = struct.unpack("<H", data[offset:offset + 2])[0]
+    offset += 2
+    pk = data[offset:offset + pk_len]
+    offset += pk_len
+    env_len = struct.unpack("<I", data[offset:offset + 4])[0]
+    offset += 4
+    envelope = data[offset:offset + env_len]
+    return pk, envelope
+
+
+def serialize_ke1(blinded: bytes, nonce: bytes, eph_pub: bytes) -> bytes:
+    """序列化 ke1 消息: len(blinded) || blinded || len(nonce) || nonce || len(pub) || pub"""
+    return (
+        struct.pack("<H", len(blinded)) + blinded +
+        struct.pack("<H", len(nonce)) + nonce +
+        struct.pack("<H", len(eph_pub)) + eph_pub
+    )
+
+
+def deserialize_ke1(data: bytes) -> Tuple[bytes, bytes, bytes]:
+    """反序列化 ke1 消息 → (blinded, nonce, eph_pub)"""
+    offset = 0
+    blinded_len = struct.unpack("<H", data[offset:offset + 2])[0]
+    offset += 2
+    blinded = data[offset:offset + blinded_len]
+    offset += blinded_len
+    nonce_len = struct.unpack("<H", data[offset:offset + 2])[0]
+    offset += 2
+    nonce = data[offset:offset + nonce_len]
+    offset += nonce_len
+    pub_len = struct.unpack("<H", data[offset:offset + 2])[0]
+    offset += 2
+    pub = data[offset:offset + pub_len]
+    return blinded, nonce, pub
+
+
+def serialize_ke2(evaluated: bytes, envelope: bytes,
+                  nonce: bytes, eph_pub: bytes) -> bytes:
+    """序列化 ke2 消息: len(evaluated) || evaluated || len(envelope) || envelope || len(nonce) || nonce || len(pub) || pub"""
+    return (
+        struct.pack("<H", len(evaluated)) + evaluated +
+        struct.pack("<I", len(envelope)) + envelope +
+        struct.pack("<H", len(nonce)) + nonce +
+        struct.pack("<H", len(eph_pub)) + eph_pub
+    )
+
+
+def deserialize_ke2(data: bytes) -> Tuple[bytes, bytes, bytes, bytes]:
+    """反序列化 ke2 消息 → (evaluated, envelope, nonce, eph_pub)"""
+    offset = 0
+    eval_len = struct.unpack("<H", data[offset:offset + 2])[0]
+    offset += 2
+    evaluated = data[offset:offset + eval_len]
+    offset += eval_len
+    env_len = struct.unpack("<I", data[offset:offset + 4])[0]
+    offset += 4
+    envelope = data[offset:offset + env_len]
+    offset += env_len
+    nonce_len = struct.unpack("<H", data[offset:offset + 2])[0]
+    offset += 2
+    nonce = data[offset:offset + nonce_len]
+    offset += nonce_len
+    pub_len = struct.unpack("<H", data[offset:offset + 2])[0]
+    offset += 2
+    pub = data[offset:offset + pub_len]
+    return evaluated, envelope, nonce, pub

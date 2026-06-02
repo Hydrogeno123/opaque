@@ -10,9 +10,8 @@ import time
 import os
 import hashlib
 import statistics
-from typing import List
 
-from crypto_utils import OprfCipherSuite, compute_dh, derive_key, MODE_AUTHENTICATION, MODE_KEYEXCHANGE
+from crypto_utils import OprfCipherSuite, deserialize_ke1
 from server import OpaqueServer, solve_pow_challenge
 from client import OpaqueClient, collect_device_fingerprint
 
@@ -94,20 +93,8 @@ def test_registration_and_login():
     ke1, state = client.login_start(password)
     print_info(f"ke1 消息长度: {len(ke1)} bytes")
 
-    # 解析 ke1 获取组件 (模拟服务器解析)
-    import struct
-    offset = 0
-    blinded_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    blinded_login = ke1[offset:offset + blinded_len]
-    offset += blinded_len
-    client_nonce_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    client_nonce = ke1[offset:offset + client_nonce_len]
-    offset += client_nonce_len
-    eph_pub_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    client_eph_pub = ke1[offset:offset + eph_pub_len]
+    # 解析 ke1 获取组件（使用共享序列化函数）
+    blinded_login, client_nonce, client_eph_pub = deserialize_ke1(ke1)
 
     # Step 6: 服务器登录响应
     ke2, server_state = server.login_start(
@@ -128,11 +115,18 @@ def test_registration_and_login():
         print_fail(f"客户端登录失败: {e}")
         return False
 
-    # Step 8: 服务器验证客户端
-    # 服务器需要 rw 来重建 session_key，实际中服务器无法获取 rw
-    # 简化验证：检查客户端 MAC 是否一致
-    print_success("客户端生成 ke3 认证消息成功")
-    print_info(f"ke3 MAC 长度: {len(ke3)} bytes")
+    # Step 8: 服务器验证客户端（不再需要 rw）
+    server_session_key = server.login_finish(server_state, ke3)
+    if server_session_key is None:
+        print_fail("服务器拒绝客户端认证 MAC")
+        return False
+
+    if server_session_key == session_key_client:
+        print_success("客户端认证成功 — 双方会话密钥一致")
+        print_info(f"服务器会话密钥: {server_session_key.hex()[:16]}...")
+    else:
+        print_fail("会话密钥不匹配")
+        return False
 
     print_success("完整注册与登录流程测试通过")
     return True
@@ -237,20 +231,8 @@ def test_security_wrong_password():
     client_wrong = OpaqueClient(use_device_fingerprint=True)
     ke1, state = client_wrong.login_start(wrong_password)
 
-    # 解析 ke1
-    import struct
-    offset = 0
-    blinded_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    blinded_login = ke1[offset:offset + blinded_len]
-    offset += blinded_len
-    cn_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    client_nonce = ke1[offset:offset + cn_len]
-    offset += cn_len
-    ep_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    client_eph_pub = ke1[offset:offset + ep_len]
+    # 解析 ke1（使用共享序列化）
+    blinded_login, client_nonce, client_eph_pub = deserialize_ke1(ke1)
 
     ke2, server_state = server.login_start(
         blinded_login, "user1", client_nonce, client_eph_pub
@@ -297,20 +279,8 @@ def test_security_wrong_device():
 
     ke1, state = client_b.login_start(password)
 
-    # 解析 ke1
-    import struct
-    offset = 0
-    blinded_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    blinded_login = ke1[offset:offset + blinded_len]
-    offset += blinded_len
-    cn_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    client_nonce = ke1[offset:offset + cn_len]
-    offset += cn_len
-    ep_len = struct.unpack("<H", ke1[offset:offset + 2])[0]
-    offset += 2
-    client_eph_pub = ke1[offset:offset + ep_len]
+    # 解析 ke1（使用共享序列化）
+    blinded_login, client_nonce, client_eph_pub = deserialize_ke1(ke1)
 
     ke2, server_state = server.login_start(
         blinded_login, "user2", client_nonce, client_eph_pub

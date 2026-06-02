@@ -14,6 +14,7 @@ from crypto_utils import (
     OprfCipherSuite, derive_key, compute_dh, compute_mac,
     aes_gcm_encrypt, aes_gcm_decrypt, hkdf_derive,
     ec_generate_keypair, ec_public_key_to_bytes, ec_private_key_to_bytes,
+    serialize_ke1, serialize_record, deserialize_ke2,
     NONCE_SIZE, ENVELOPE_NONCE_SIZE,
     MODE_AUTHENTICATION, MODE_KEYEXCHANGE
 )
@@ -144,11 +145,8 @@ class OpaqueClient:
         # 8. 构建 Envelope: nonce || ciphertext
         envelope = envelope_nonce + ciphertext
 
-        # 9. 构建记录: len(pk) || pk || len(envelope) || envelope
-        record = (
-            struct.pack("<H", len(pk_bytes)) + pk_bytes +
-            struct.pack("<I", len(envelope)) + envelope
-        )
+        # 9. 构建记录（使用共享序列化）
+        record = serialize_record(pk_bytes, envelope)
 
         # 10. 派生导出密钥
         export_key = derive_key(rw, MODE_KEYEXCHANGE, envelope_nonce)
@@ -182,12 +180,8 @@ class OpaqueClient:
         # 生成客户端 nonce
         client_nonce = os.urandom(NONCE_SIZE)
 
-        # 构建 ke1
-        ke1 = (
-            struct.pack("<H", len(blinded_element)) + blinded_element +
-            struct.pack("<H", len(client_nonce)) + client_nonce +
-            struct.pack("<H", len(eph_pub_bytes)) + eph_pub_bytes
-        )
+        # 构建 ke1（使用共享序列化）
+        ke1 = serialize_ke1(blinded_element, client_nonce, eph_pub_bytes)
 
         # 保存客户端状态
         state = {
@@ -209,17 +203,21 @@ class OpaqueClient:
         """
         客户端登录完成：去盲 → 解密信封 → AKE
 
+        会话密钥推导（双方一致，无需 rw）：
+            session_key = SHA256(dh_eph + dh_long + client_nonce + server_nonce)
+        其中 dh_long = ECDH(skU, server_eph_pub) = ECDH(server_eph_priv, pkU)
+
         Returns:
-            ke3: 客户端认证消息
-            session_key: 会话密钥
-            export_key: 导出密钥
+            ke3: 客户端认证消息（服务器用 session_key 验证）
+            session_key: 会话密钥（双方一致）
+            export_key: 导出密钥（仅客户端可推导，含 rw）
         """
         blinding_factor = state['blinding_factor']
         client_nonce = state['client_nonce']
         eph_priv_bytes = state['ephemeral_private']
 
-        # 1. 解析 ke2
-        evaluated, envelope, server_nonce, server_eph_pub = self._deserialize_ke2(ke2)
+        # 1. 解析 ke2（使用共享序列化）
+        evaluated, envelope, server_nonce, server_eph_pub = deserialize_ke2(ke2)
 
         # 2. 去盲得到 OPRF 输出
         oprf_output = self.oprf_suite.unblind(evaluated, blinding_factor)
@@ -241,14 +239,18 @@ class OpaqueClient:
         client_private_key_bytes = plaintext[2:2 + sk_len]
         client_public_key_bytes = plaintext[2 + sk_len:]
 
-        # 5. 计算 ECDH 共享密钥
+        # 5. 计算 ECDH 共享密钥（临时 × 临时）
         dh_shared = compute_dh(eph_priv_bytes, server_eph_pub)
 
-        # 6. 派生会话密钥
-        session_key_input = dh_shared + rw + client_nonce + server_nonce
+        # 5b. [改进] 计算 ECDH 长期密钥（skU × 服务器临时公钥）
+        #     这一步证明客户端成功解密了 Envelope（即密码正确）
+        dh_long = compute_dh(client_private_key_bytes, server_eph_pub)
+
+        # 6. 派生会话密钥（双方一致，不含 rw）
+        session_key_input = dh_shared + dh_long + client_nonce + server_nonce
         session_key = hashlib.sha256(session_key_input).digest()
 
-        # 7. 派生导出密钥
+        # 7. 派生导出密钥（仅客户端持有，含 rw）
         export_key = derive_key(rw, MODE_KEYEXCHANGE, envelope_nonce)
 
         # 8. 生成客户端认证 MAC
@@ -259,30 +261,3 @@ class OpaqueClient:
         ke3 = client_mac
 
         return ke3, session_key, export_key
-
-    # ============== 序列化辅助 ==============
-
-    def _deserialize_ke2(self, data: bytes) -> Tuple[bytes, bytes, bytes, bytes]:
-        """反序列化 ke2 消息"""
-        offset = 0
-
-        eval_len = struct.unpack("<H", data[offset:offset + 2])[0]
-        offset += 2
-        evaluated = data[offset:offset + eval_len]
-        offset += eval_len
-
-        env_len = struct.unpack("<I", data[offset:offset + 4])[0]
-        offset += 4
-        envelope = data[offset:offset + env_len]
-        offset += env_len
-
-        nonce_len = struct.unpack("<H", data[offset:offset + 2])[0]
-        offset += 2
-        nonce = data[offset:offset + nonce_len]
-        offset += nonce_len
-
-        pub_len = struct.unpack("<H", data[offset:offset + 2])[0]
-        offset += 2
-        pub = data[offset:offset + pub_len]
-
-        return evaluated, envelope, nonce, pub
